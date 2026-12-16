@@ -27,8 +27,14 @@ jobs:
 
       - name: Download ffmpeg (LGPL build)
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          Invoke-WebRequest https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl.zip -OutFile ffmpeg.zip
+          $rel = Invoke-RestMethod https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest -Headers @{Authorization="Bearer $env:GH_TOKEN"}
+          $asset = $rel.assets | Where-Object { $_.name -like "*win64-lgpl*.zip" -and $_.name -notlike "*shared*" } | Select-Object -First 1
+          if (-not $asset) { throw "ffmpeg asset not found: " + (($rel.assets.name) -join ", ") }
+          Write-Host "Using $($asset.name)"
+          Invoke-WebRequest $asset.browser_download_url -OutFile ffmpeg.zip
           Expand-Archive ffmpeg.zip ffmpeg
           New-Item -ItemType Directory tools | Out-Null
           $bin = Get-ChildItem ffmpeg -Recurse -Filter ffmpeg.exe | Select-Object -First 1

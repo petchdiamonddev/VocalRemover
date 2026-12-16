@@ -90,6 +90,7 @@ class App(tk.Tk):
         row = ttk.Frame(self); row.pack(fill="x", padx=14)
         self.src = tk.StringVar()
         ttk.Entry(row, textvariable=self.src).pack(side="left", fill="x", expand=True)
+        ttk.Button(row, text="วาง", command=self.paste_link).pack(side="left", padx=(6, 0))
 
         ttk.Label(self, text="บันทึกผลลัพธ์ที่").pack(anchor="w", **pad)
         row = ttk.Frame(self); row.pack(fill="x", padx=14)
@@ -107,7 +108,20 @@ class App(tk.Tk):
         self.bar = ttk.Progressbar(self, maximum=100); self.bar.pack(fill="x", padx=14, pady=6)
         self.status = ttk.Label(self, text="พร้อมใช้งาน"); self.status.pack(anchor="w", padx=14)
         self.open_btn = ttk.Button(self, text="เปิดโฟลเดอร์ผลลัพธ์", command=self.open_folder)
+        self.bind_all("<Control-KeyPress>", self.ctrl_keys)
         self.after(100, self.poll)
+
+    def paste_link(self):
+        try: self.src.set(self.clipboard_get().strip())
+        except tk.TclError: pass
+
+    def ctrl_keys(self, e):
+        # แป้นพิมพ์ภาษาไทย: keysym ไม่ใช่ v/c/x/a จึงใช้ keycode แทน
+        if e.keysym.lower() in ("v", "c", "x", "a"): return
+        ev = {86: "<<Paste>>", 67: "<<Copy>>", 88: "<<Cut>>"}.get(e.keycode)
+        if ev: e.widget.event_generate(ev); return "break"
+        if e.keycode == 65 and isinstance(e.widget, ttk.Entry):
+            e.widget.select_range(0, "end"); return "break"
 
     def pick_dir(self):
         d = filedialog.askdirectory()

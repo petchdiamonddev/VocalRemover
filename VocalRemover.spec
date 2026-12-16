@@ -4,7 +4,7 @@ APP_NAME = "VocalRemover"
 from PyInstaller.utils.hooks import collect_all
 
 datas, binaries, hiddenimports = [], [], []
-for pkg in ["demucs", "torch", "julius", "lameenc", "openunmix", "yt_dlp"]:
+for pkg in ["demucs", "torch", "julius", "lameenc", "openunmix", "yt_dlp", "yt_dlp_ejs"]:
     try:
         d, b, h = collect_all(pkg)
         datas += d; binaries += b; hiddenimports += h

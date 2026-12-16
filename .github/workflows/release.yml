@@ -48,6 +48,14 @@ jobs:
           }
           Get-ChildItem tools
 
+      - name: Get deno (needed by yt-dlp for YouTube)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip -OutFile deno.zip
+          Expand-Archive deno.zip deno_x
+          Copy-Item deno_x\deno.exe tools\
+          Get-ChildItem tools
+
       - name: Download htdemucs model
         shell: pwsh
         run: |

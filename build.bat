@@ -11,6 +11,7 @@ echo [2/4] เตรียม ffmpeg...
 if not exist tools mkdir tools
 if not exist tools\ffmpeg.exe for /f "delims=" %%p in ('where ffmpeg 2^>nul') do copy /y "%%p" tools\ >nul
 if not exist tools\ffprobe.exe for /f "delims=" %%p in ('where ffprobe 2^>nul') do copy /y "%%p" tools\ >nul
+if not exist tools\deno.exe for /f "delims=" %%p in ('where deno 2^>nul') do copy /y "%%p" tools\ >nul
 if not exist tools\ffmpeg.exe (echo ไม่พบ ffmpeg.exe ใน PATH - วางไฟล์ไว้ที่ tools\ เอง & goto :err)
 
 echo [3/4] เตรียมโมเดล htdemucs...

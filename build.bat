@@ -22,7 +22,7 @@ echo [4/4] สร้าง exe...
 %PY% -m PyInstaller VocalRemover.spec --noconfirm --clean || goto :err
 
 echo.
-echo เสร็จแล้ว: dist\แยกดนตรีและเสียงร้อง\แยกดนตรีและเสียงร้อง.exe
+echo เสร็จแล้ว: dist\VocalRemover\VocalRemover.exe
 pause & exit /b 0
 :err
 echo เกิดข้อผิดพลาด ดูข้อความด้านบน

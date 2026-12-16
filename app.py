@@ -1,6 +1,7 @@
-"""แยกดนตรีและเสียงร้อง - แยกเสียงจากลิงก์ YouTube หรือไฟล์เพลง"""
+"""VocalRemover - แยกเสียงร้อง/ดนตรี จากลิงก์ YouTube"""
 import os, re, sys, shutil, queue, threading, tempfile
 from pathlib import Path
+from urllib.parse import urlparse
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 
@@ -13,7 +14,12 @@ if sys.stdout is None: sys.stdout = open(os.devnull, "w")   # exe แบบไ�
 if sys.stderr is None: sys.stderr = open(os.devnull, "w")
 
 OUT_DIR = Path.home() / "Music" / "VocalRemover"
-AUDIO_TYPES = [("ไฟล์เสียง/วิดีโอ", "*.mp3 *.wav *.flac *.m4a *.ogg *.mp4 *.webm"), ("ทั้งหมด", "*.*")]
+YT_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"}
+
+
+def is_youtube(url):
+    p = urlparse(url)
+    return p.scheme in ("http", "https") and p.netloc.lower().split(":")[0] in YT_HOSTS and bool(p.path.strip("/") or p.query)
 
 
 def clean_name(name):
@@ -34,19 +40,16 @@ class Progress:
 def process(source, fmt, out_root, say, bar):
     work = Path(tempfile.mkdtemp(prefix="vr_"))
     try:
-        # 1) ดาวน์โหลดถ้าเป็นลิงก์
-        if source.startswith("http"):
-            say("กำลังดาวน์โหลดเสียง...")
-            from yt_dlp import YoutubeDL
-            hook = lambda d: d["status"] == "downloading" and bar(
-                20 * d.get("downloaded_bytes", 0) / (d.get("total_bytes") or d.get("total_bytes_estimate") or 1))
-            opts = {"format": "bestaudio/best", "outtmpl": str(work / "source.%(ext)s"),
-                    "noplaylist": True, "quiet": True, "progress_hooks": [hook]}
-            with YoutubeDL(opts) as y:
-                info = y.extract_info(source, download=True)
-            title, src = info.get("title", "Track"), next(work.glob("source.*"))
-        else:
-            title, src = Path(source).stem, Path(source)
+        # 1) ดาวน์โหลดเสียงจาก YouTube
+        say("กำลังดาวน์โหลดเสียง...")
+        from yt_dlp import YoutubeDL
+        hook = lambda d: d["status"] == "downloading" and bar(
+            20 * d.get("downloaded_bytes", 0) / (d.get("total_bytes") or d.get("total_bytes_estimate") or 1))
+        opts = {"format": "bestaudio/best", "outtmpl": str(work / "source.%(ext)s"),
+                "noplaylist": True, "quiet": True, "progress_hooks": [hook]}
+        with YoutubeDL(opts) as y:
+            info = y.extract_info(source, download=True)
+        title, src = info.get("title", "Track"), next(work.glob("source.*"))
 
         # 2) แยกเสียงด้วย Demucs (เลือก GPU อัตโนมัติ)
         import torch, demucs.separate
@@ -78,16 +81,15 @@ def process(source, fmt, out_root, say, bar):
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("แยกดนตรีและเสียงร้อง")
+        self.title("VocalRemover")
         self.geometry("560x330"); self.resizable(False, False)
         self.q, self.final = queue.Queue(), None
         pad = {"padx": 14, "pady": 6}
 
-        ttk.Label(self, text="ลิงก์ YouTube หรือไฟล์เพลง", font=("", 11, "bold")).pack(anchor="w", **pad)
+        ttk.Label(self, text="วางลิงก์ YouTube", font=("", 11, "bold")).pack(anchor="w", **pad)
         row = ttk.Frame(self); row.pack(fill="x", padx=14)
         self.src = tk.StringVar()
         ttk.Entry(row, textvariable=self.src).pack(side="left", fill="x", expand=True)
-        ttk.Button(row, text="เลือกไฟล์...", command=self.pick_file).pack(side="left", padx=(6, 0))
 
         ttk.Label(self, text="บันทึกผลลัพธ์ที่").pack(anchor="w", **pad)
         row = ttk.Frame(self); row.pack(fill="x", padx=14)
@@ -107,10 +109,6 @@ class App(tk.Tk):
         self.open_btn = ttk.Button(self, text="เปิดโฟลเดอร์ผลลัพธ์", command=self.open_folder)
         self.after(100, self.poll)
 
-    def pick_file(self):
-        f = filedialog.askopenfilename(filetypes=AUDIO_TYPES)
-        if f: self.src.set(f)
-
     def pick_dir(self):
         d = filedialog.askdirectory()
         if d: self.out.set(d)
@@ -120,8 +118,8 @@ class App(tk.Tk):
 
     def start(self):
         s = self.src.get().strip().strip('"')
-        if not (s.startswith("http") or Path(s).is_file()):
-            return messagebox.showwarning("ข้อมูลไม่ถูกต้อง", "ใส่ลิงก์ YouTube หรือเลือกไฟล์เพลงก่อน")
+        if not is_youtube(s):
+            return messagebox.showwarning("ลิงก์ไม่ถูกต้อง", "วางลิงก์ YouTube เช่น https://www.youtube.com/watch?v=...")
         self.btn.state(["disabled"]); self.open_btn.pack_forget(); self.bar["value"] = 0
         threading.Thread(target=self.run, args=(s,), daemon=True).start()
 

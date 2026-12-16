@@ -1,6 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
 import os
-APP_NAME = "แยกดนตรีและเสียงร้อง"
+APP_NAME = "VocalRemover"
 from PyInstaller.utils.hooks import collect_all
 
 datas, binaries, hiddenimports = [], [], []

@@ -25,21 +25,28 @@ jobs:
           pip install torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu
           pip install -r requirements.txt pyinstaller
 
-      - name: Download ffmpeg (LGPL build)
+      - name: Get ffmpeg + ffprobe
         shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          $rel = Invoke-RestMethod https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest -Headers @{Authorization="Bearer $env:GH_TOKEN"}
-          $asset = $rel.assets | Where-Object { $_.name -like "*win64-lgpl*.zip" -and $_.name -notlike "*shared*" } | Select-Object -First 1
-          if (-not $asset) { throw "ffmpeg asset not found: " + (($rel.assets.name) -join ", ") }
-          Write-Host "Using $($asset.name)"
-          Invoke-WebRequest $asset.browser_download_url -OutFile ffmpeg.zip
-          Expand-Archive ffmpeg.zip ffmpeg
           New-Item -ItemType Directory tools | Out-Null
-          $bin = Get-ChildItem ffmpeg -Recurse -Filter ffmpeg.exe | Select-Object -First 1
-          Copy-Item $bin.FullName tools\
-          Copy-Item (Join-Path $bin.DirectoryName ffprobe.exe) tools\
+          try {
+            $rels = Invoke-RestMethod "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases?per_page=5"
+            $asset = $rels.assets | Where-Object { $_.name -like "*win64-lgpl*.zip" -and $_.name -notlike "*shared*" } | Select-Object -First 1
+            if (-not $asset) { throw "no ffmpeg asset" }
+            Write-Host "Using $($asset.name)"
+            Invoke-WebRequest $asset.browser_download_url -OutFile ffmpeg.zip
+            Expand-Archive ffmpeg.zip ffmpeg
+            $bin = Get-ChildItem ffmpeg -Recurse -Filter ffmpeg.exe | Select-Object -First 1
+            Copy-Item $bin.FullName tools\
+            Copy-Item (Join-Path $bin.DirectoryName ffprobe.exe) tools\
+          } catch {
+            Write-Host "BtbN failed ($_), falling back to chocolatey"
+            choco install ffmpeg -y --no-progress
+            $bin = Get-ChildItem C:\ProgramData\chocolatey\lib\ffmpeg -Recurse -Filter ffmpeg.exe | Select-Object -First 1
+            Copy-Item $bin.FullName tools\
+            Copy-Item (Join-Path $bin.DirectoryName ffprobe.exe) tools\
+          }
+          Get-ChildItem tools
 
       - name: Download htdemucs model
         shell: pwsh

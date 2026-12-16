@@ -4,4 +4,8 @@ outputs/
 *.pyc
 .bandlab_profile/
 release/
-*.spec
+build/
+dist/
+tools/
+models/
+*.spec.old

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VocalRemover</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="deck">
+  <h1>VocalRemover</h1>
+
+  <form id="add" novalidate>
+    <label for="url">วางลิงก์เพลงจาก YouTube</label>
+    <div class="link">
+      <input id="url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://youtu.be/..." aria-describedby="add-error">
+      <button type="button" id="paste">วาง</button>
+    </div>
+    <p id="add-error" class="problem" role="alert"></p>
+    <button class="go">แยกเสียง</button>
+    <button type="button" id="choose" class="file">เลือกไฟล์จากเครื่อง</button>
+    <input id="file" type="file" accept="audio/*,video/*,.mkv,.flac,.opus" multiple hidden>
+  </form>
+
+  <details id="options" open>
+  <summary>ตั้งค่าไฟล์และการประมวลผล</summary>
+  <form id="settings">
+    <fieldset>
+      <legend>ชนิดไฟล์</legend>
+      <div class="pick">
+        <label><input type="radio" name="format" value="wav"><span>WAV</span></label>
+        <label><input type="radio" name="format" value="mp3"><span>MP3</span></label>
+        <label><input type="radio" name="format" value="flac"><span>FLAC</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>ความละเอียด</legend>
+      <div class="pick">
+        <label><input type="radio" name="quality" value="fast"><span>เร็ว</span></label>
+        <label><input type="radio" name="quality" value="balanced"><span>สมดุล</span></label>
+        <label><input type="radio" name="quality" value="best"><span>ละเอียด</span></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>ประมวลผลด้วย</legend>
+      <div class="pick">
+        <label><input type="radio" name="device" value="auto"><span>อัตโนมัติ</span></label>
+        <label><input type="radio" name="device" value="gpu"><span>การ์ดจอ</span></label>
+        <label><input type="radio" name="device" value="cpu"><span>CPU</span></label>
+      </div>
+    </fieldset>
+    <div class="save">
+      <span id="save-label">บันทึกที่</span>
+      <output id="output"></output>
+      <button type="button" id="folder" aria-describedby="save-label output">เปลี่ยน</button>
+    </div>
+  </form>
+  </details>
+</aside>
+
+<main>
+  <p id="notice" role="alert" hidden></p>
+  <section id="empty" hidden>
+    <h2>ยังไม่มีเพลง</h2>
+    <p>วางลิงก์ YouTube หรือลากไฟล์เสียงและวิดีโอมาวางในหน้าต่างนี้ เมื่อแยกเสร็จจะฟังและปรับเสียงร้องกับดนตรีได้ที่นี่</p>
+  </section>
+  <ul id="tracks" aria-label="เพลง"></ul>
+  <p id="live" class="unseen" aria-live="polite"></p>
+</main>
+
+<div id="drop" hidden><p>วางไฟล์เพื่อแยกเสียง</p></div>
+
+<template id="track">
+  <li class="track">
+    <h2><span class="title"></span></h2>
+    <p class="status"></p>
+    <div class="player" hidden>
+      <button type="button" class="play" aria-label="เล่น">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M7 4l13 8-13 8z"/><path class="i-pause" d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>
+      </button>
+      <div class="wave">
+        <canvas aria-hidden="true"></canvas>
+        <input type="range" class="seek" min="0" step="0.1" value="0" aria-label="ตำแหน่งเพลง">
+      </div>
+      <span class="time"></span>
+      <div class="faders">
+        <div class="fader vocals"><button type="button" class="mute" aria-pressed="false">เสียงร้อง</button><input type="range" min="0" max="100" value="100" aria-label="ความดังเสียงร้อง"></div>
+        <div class="fader instrumental"><button type="button" class="mute" aria-pressed="false">ดนตรี</button><input type="range" min="0" max="100" value="100" aria-label="ความดังดนตรี"></div>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" data-do="open">เปิดโฟลเดอร์</button>
+      <button type="button" data-do="cancel">ยกเลิก</button>
+      <button type="button" data-do="retry">ลองใหม่</button>
+      <button type="button" data-do="update">อัปเดตตัวดาวน์โหลดแล้วลองใหม่</button>
+      <button type="button" data-do="remove">นำออกจากรายการ</button>
+    </div>
+  </li>
+</template>
+<script type="module" src="app.js"></script>
+</body>
+</html>

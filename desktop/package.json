@@ -1,7 +1,7 @@
 {
   "name": "vocalremover",
   "productName": "VocalRemover",
-  "version": "2.1.0",
+  "version": "1.0.0",
   "description": "แยกเสียงร้องและดนตรีจาก YouTube หรือไฟล์ในเครื่อง",
   "author": "petchdiamonddev",
   "license": "MIT",

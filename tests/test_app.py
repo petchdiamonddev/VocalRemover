@@ -217,6 +217,29 @@ def test_upload_to_finished_files(app, tmp_path):
     assert folder.is_dir()
 
 
+def test_blocked_folder_keeps_the_result(app, tmp_path, monkeypatch):
+    """Controlled Folder Access ทำให้สร้างโฟลเดอร์ใน Music ไม่ได้ ผลลัพธ์ต้องไปอยู่โฟลเดอร์สำรอง"""
+    blocked = tmp_path / "blocked"
+    blocked.write_text("a file, so nothing can be created below it")
+    monkeypatch.setattr(jobs, "DEFAULT_OUTPUT", tmp_path / "safe")
+    paths.save_settings({"output": str(blocked)})
+    source = tmp_path / "in.wav"
+    write_wav(source, 5000)
+    job = wait_for(app, json.loads(call(app, "api/upload?name=a.wav", source.read_bytes())[1])["id"])
+    assert job["status"] == "done" and job["blocked"] == str(blocked)
+    assert (tmp_path / "safe" / "a" / "vocals.wav").is_file()
+
+
+def test_changing_folder(app, tmp_path):
+    good, bad = tmp_path / "ใหม่ 1", tmp_path / "file"
+    bad.write_text("x")
+    status, body = call(app, "api/settings", json.dumps({"output": str(good)}).encode())
+    assert status == 200 and json.loads(body)["output"] == str(good) and not list(good.iterdir())
+    status, body = call(app, "api/settings", json.dumps({"output": str(bad)}).encode())
+    assert status == 400 and json.loads(body)["code"] == "folder"
+    assert paths.load_settings()["output"] == str(good)
+
+
 def test_bad_upload_is_explained(app):
     status, body = call(app, "api/upload?name=a.mp3", b"not audio")
     assert status == 400 and json.loads(body)["code"] == "media"

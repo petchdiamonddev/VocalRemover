@@ -61,4 +61,21 @@ if ($Source) {
     & $python (Join-Path $root 'vocal_remover.py') $Source @ExtraArgs
     exit $LASTEXITCODE
 }
-Start-Process -FilePath (Join-Path $venv 'Scripts\pythonw.exe') -ArgumentList '-m', 'vocalremover' -WorkingDirectory $root
+
+# หน้าต่างใช้ Electron ซึ่งต้องมี Node.js 22.12 ขึ้นไป ถ้าไม่มีจะเปิดหน้าจอเดียวกันในเบราว์เซอร์
+$desktop = Join-Path $root 'desktop'
+$electron = Join-Path $desktop 'node_modules\electron\dist\electron.exe'
+if (-not (Test-Path $electron) -and (Get-Command npm.cmd -ErrorAction SilentlyContinue)) {
+    Write-Host 'กำลังติดตั้งหน้าต่างโปรแกรม (ครั้งเดียว)...'
+    Push-Location $desktop
+    npm.cmd ci --no-fund --no-audit --loglevel=error
+    if (-not $LASTEXITCODE) { npm.cmd exec --no -- install-electron }
+    Pop-Location
+}
+if (Test-Path $electron) {
+    $env:VOCALREMOVER_PYTHON = $python
+    Start-Process -FilePath $electron -ArgumentList "`"$desktop`""
+} else {
+    Write-Host 'เปิดหน้าจอในเบราว์เซอร์ เพราะยังไม่มี Node.js สำหรับหน้าต่างโปรแกรม'
+    Start-Process -FilePath (Join-Path $venv 'Scripts\pythonw.exe') -ArgumentList '-m', 'vocalremover' -WorkingDirectory $root
+}

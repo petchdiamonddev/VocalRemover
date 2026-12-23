@@ -1,0 +1,29 @@
+{
+  "name": "vocalremover",
+  "productName": "VocalRemover",
+  "version": "2.1.0",
+  "description": "แยกเสียงร้องและดนตรีจาก YouTube หรือไฟล์ในเครื่อง",
+  "author": "petchdiamonddev",
+  "license": "MIT",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --x64 --publish never",
+    "test": "node e2e.mjs"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.1"
+  },
+  "build": {
+    "appId": "com.petchdiamonddev.vocalremover",
+    "directories": { "output": "../dist/desktop" },
+    "files": ["main.js", "preload.js", "loading.html", "icon.png"],
+    "extraResources": [{ "from": "../dist/engine", "to": "engine" }],
+    "electronLanguages": ["en-US", "th"],
+    "win": { "target": ["nsis", "zip"], "icon": "icon.png", "artifactName": "VocalRemover-windows.${ext}" },
+    "nsis": { "artifactName": "VocalRemover-Setup.${ext}", "oneClick": true, "perMachine": false }
+  }
+}

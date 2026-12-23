@@ -59,7 +59,7 @@ button:disabled { cursor: default; opacity: .6; }
 .save button:hover { background: var(--deck-low); }
 
 /* รายการเพลง */
-main { padding: 1.25rem; min-width: 0; }
+main { position: relative; padding: 1.25rem; min-width: 0; }
 #notice { white-space: pre-line; background: var(--control); border: 2px solid var(--bad); border-radius: .5rem; padding: .75rem 1rem; margin-bottom: 1rem; }
 #empty { max-width: 30rem; padding: 2rem 0; }
 #empty h2 { font-size: 1.5rem; }
@@ -72,7 +72,7 @@ main { padding: 1.25rem; min-width: 0; }
 /* span แบบ inline ทำให้สีไล่ทีละบรรทัดเหมือนเนื้อคาราโอเกะ */
 .track.active h2 { font-size: clamp(1.5rem, 1rem + 2.2vw, 2.5rem); }
 .track.active .title { color: transparent; background: linear-gradient(90deg, var(--vocal) var(--sung, 0%), var(--unsung) var(--sung, 0%)); -webkit-background-clip: text; background-clip: text; }
-.status { color: var(--soft); font-variant-numeric: tabular-nums; }
+.status { overflow-wrap: anywhere; color: var(--soft); font-variant-numeric: tabular-nums; }
 .track.failed .status { color: var(--bad); font-weight: 600; }
 .actions { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin-top: .25rem; }
 .actions button { border: 0; background: none; padding: 0; font-weight: 600; color: var(--music); text-underline-offset: .25em; }

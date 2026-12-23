@@ -33,7 +33,8 @@ function describe(job) {
   if (job.status === 'queued') return 'รอคิว';
   if (job.status === 'cancelled') return 'ยกเลิกแล้ว';
   if (job.status === 'error') return job.error;
-  if (job.status === 'done') return '';
+  if (job.status === 'done') return job.blocked
+    ? `Windows ไม่ให้บันทึกใน ${job.blocked} จึงบันทึกที่ ${job.folder} แทน` : `บันทึกที่ ${job.folder}`;
   const percent = `${Math.round(job.progress * 100)}%`;
   if (job.stage === 'cancelling') return 'กำลังยกเลิก';
   if (job.stage === 'download') return `กำลังดาวน์โหลดเสียง ${percent}`;
@@ -230,6 +231,7 @@ $('#add').addEventListener('submit', async e => {
   try {
     await api('jobs', { url });
     $('#url').value = '';
+    notice();
     problem('');
     await refresh();
   } catch (error) {
@@ -287,7 +289,11 @@ $('#settings').addEventListener('change', async e => {
 });
 $('#folder').addEventListener('click', async e => {
   e.target.disabled = true;
-  try { showSettings(await api('folder', {})); } catch (error) { notice(error.message); }
+  try {
+    const picked = window.desktop ? await window.desktop.pickFolder(settings.output) : (await api('folder', {})).output;
+    notice();
+    if (picked) showSettings(await api('settings', { output: picked }));
+  } catch (error) { notice(error.message); }
   e.target.disabled = false;
 });
 // จอแคบพับส่วนตั้งค่าไว้ รายการเพลงจะได้อยู่ใกล้มือ

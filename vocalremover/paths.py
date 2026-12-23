@@ -14,7 +14,27 @@ BUNDLE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent))
 WEB_DIR = BUNDLE / "vocalremover" / "web"
 DATA_DIR = Path(os.environ.get("VOCALREMOVER_DATA")
                 or Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "VocalRemover")
-DEFAULT_OUTPUT = Path.home() / "Music" / "VocalRemover"
+
+
+def _downloads() -> Path:
+    """โฟลเดอร์ดาวน์โหลดจริงของผู้ใช้ (อาจถูกย้ายไปไดรฟ์อื่น)
+
+    ไม่ใช้ Music เพราะ Controlled Folder Access ของ Windows Defender บล็อกโฟลเดอร์นั้น
+    """
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER,
+                            r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders") as key:
+            path = Path(os.path.expandvars(
+                winreg.QueryValueEx(key, "{374DE290-123F-4565-9164-39C4925E467B}")[0]))
+            if path.is_absolute():
+                return path
+    except (ImportError, OSError):
+        pass
+    return Path.home() / "Downloads"
+
+
+DEFAULT_OUTPUT = _downloads() / "VocalRemover"
 
 DEFAULTS = {"output": str(DEFAULT_OUTPUT), "format": "wav", "quality": "balanced", "device": "auto"}
 CHOICES = {"format": {"wav", "mp3", "flac"}, "quality": {"fast", "balanced", "best"},
@@ -102,6 +122,18 @@ def safe_name(name: str) -> str:
     if re.fullmatch(r"(CON|PRN|AUX|NUL|COM\d|LPT\d)", clean.split(".")[0].strip(), re.I):
         clean = "Track_" + clean
     return clean or "Track"
+
+
+def check_writable(folder: Path) -> None:
+    """ลองเขียนจริง เพราะ Windows อาจบล็อกโฟลเดอร์ที่ดูเหมือนใช้ได้"""
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        probe = folder / f".vocalremover-{os.getpid()}.tmp"
+        probe.write_bytes(b"x")
+        probe.unlink()
+    except OSError as exc:
+        raise UserError(f"Windows ไม่ให้โปรแกรมบันทึกใน {folder} เลือกโฟลเดอร์อื่น เช่น ในดาวน์โหลด "
+                        "(โฟลเดอร์ Music, Documents และ Desktop มักถูกระบบป้องกันของ Windows บล็อก)", "folder") from exc
 
 
 def unique_dir(root: Path, name: str) -> Path:

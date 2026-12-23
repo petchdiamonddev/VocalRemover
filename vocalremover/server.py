@@ -14,7 +14,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 from . import __version__, engine, youtube
 from .jobs import UPLOADS, Queue
-from .paths import WEB_DIR, UserError, load_settings, safe_name, save_settings
+from .paths import WEB_DIR, UserError, check_writable, load_settings, safe_name, save_settings
 
 MAX_JSON = 64 * 1024
 MAX_UPLOAD = 4 * 1024 ** 3
@@ -40,7 +40,6 @@ class App(ThreadingHTTPServer):
         super().__init__(("127.0.0.1", port), Handler)
         self.token = secrets.token_urlsafe(24)
         self.queue = Queue()
-        self.pick_folder = tk_pick_folder
         self.last_seen = time.monotonic()
 
     @property
@@ -149,10 +148,14 @@ class Handler(BaseHTTPRequestHandler):
             url = youtube.video_url(str(body.get("url", "")))
             return self._json({"id": queue.add(url, "กำลังอ่านชื่อเพลง")})
         if path == "api/settings":
+            if isinstance(body.get("output"), str):
+                body["output"] = str(Path(body["output"]))
+                if not Path(body["output"]).is_absolute():
+                    raise UserError("เลือกโฟลเดอร์ใหม่อีกครั้ง", "folder")
+                check_writable(Path(body["output"]))
             return self._json(save_settings(body))
         if path == "api/folder":
-            chosen = self.server.pick_folder(load_settings()["output"])
-            return self._json(save_settings({"output": str(Path(chosen))}) if chosen else load_settings())
+            return self._json({"output": tk_pick_folder(load_settings()["output"])})
         if path in ("api/cancel", "api/retry", "api/remove"):
             getattr(queue, path[4:])(job_id)
             return self._json({})

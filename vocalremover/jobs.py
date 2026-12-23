@@ -10,7 +10,8 @@ import uuid
 from pathlib import Path
 
 from . import engine, youtube
-from .paths import DATA_DIR, Cancelled, UserError, load_settings, read_json, unique_dir, write_json
+from .paths import (DATA_DIR, DEFAULT_OUTPUT, Cancelled, UserError, load_settings, read_json, unique_dir,
+                    write_json)
 
 UPLOADS = DATA_DIR / "uploads"
 HISTORY_LIMIT = 50
@@ -21,41 +22,49 @@ separator = engine.Separator()
 def run(source: str | Path, title: str, output: Path, fmt: str, quality: str, device: str,
         report=lambda **changes: None, cancelled=lambda: False, keep_source: bool = False) -> dict:
     """source เป็น str เมื่อเป็นลิงก์ YouTube และเป็น Path เมื่อเป็นไฟล์ในเครื่อง"""
-    folder = None
     with tempfile.TemporaryDirectory(prefix="vocalremover_", ignore_cleanup_errors=True) as tmp:
         work = Path(tmp)
+        share = 0.0
+        if isinstance(source, str):
+            share = 0.12
+            report(stage="download", progress=0.0)
+            source, title = youtube.download(
+                source, work, lambda f: report(progress=f * share), cancelled, lambda t: report(title=t))
+            report(title=title)
+        report(stage="model", progress=share)
+        model = engine.model_path(lambda done, total: report(model=done / total if total else 0), cancelled)
+        report(stage="prepare")
+        report(device=separator.prepare(model, device))
+        report(stage="separate")
+        made = {stem: work / f"{stem}.{fmt}" for stem in STEMS}
+
+        def progress(fraction):
+            report(progress=share + (1 - share) * fraction, device=separator.device)
+
+        result = engine.separate(source, work, made, fmt, quality, separator, model, progress, cancelled)
+        files = [*made.values()]
+        if keep_source:
+            files.append(source.rename(work / f"original{source.suffix}") if source.parent == work else source)
+        folder = _save(files, output, title)
+        moved = "" if folder.is_relative_to(output) else str(output)
+        return {**result, "title": title, "folder": str(folder), "format": fmt, "blocked": moved}
+
+
+def _save(files: list[Path], output: Path, title: str) -> Path:
+    """บันทึกในโฟลเดอร์ที่เลือก ถ้า Windows ไม่ยอมให้ใช้โฟลเดอร์ดาวน์โหลดแทน งานที่แยกเสร็จแล้วต้องไม่หาย"""
+    for root in dict.fromkeys((output, DEFAULT_OUTPUT)):
+        folder = None
         try:
-            share = 0.0
-            if isinstance(source, str):
-                share = 0.12
-                report(stage="download", progress=0.0)
-                source, title = youtube.download(
-                    source, work, lambda f: report(progress=f * share), cancelled, lambda t: report(title=t))
-                report(title=title)
-            report(stage="model", progress=share)
-            model = engine.model_path(lambda done, total: report(model=done / total if total else 0), cancelled)
-            report(stage="prepare")
-            report(device=separator.prepare(model, device))
-            report(stage="separate")
-            made = {stem: work / f"{stem}.{fmt}" for stem in STEMS}
-
-            def progress(fraction):
-                report(progress=share + (1 - share) * fraction, device=separator.device)
-
-            result = engine.separate(source, work, made, fmt, quality, separator, model, progress, cancelled)
-            try:
-                folder = unique_dir(output, title)
-                for path in made.values():
-                    shutil.move(path, folder / path.name)
-                if keep_source:
-                    shutil.copy2(source, folder / f"source{source.suffix}")
-            except OSError as exc:
-                raise UserError("บันทึกลงโฟลเดอร์ที่เลือกไม่ได้ เลือกโฟลเดอร์อื่นหรือตรวจพื้นที่ว่าง", "write") from exc
-            return {**result, "title": title, "folder": str(folder), "format": fmt}
-        except BaseException:
+            folder = unique_dir(root, title)
+            for path in files:
+                shutil.copyfile(path, folder / path.name)
+            return folder
+        except OSError as exc:
+            logging.warning("cannot save to %s: %s", root, exc)
+            error = exc
             if folder:
                 shutil.rmtree(folder, ignore_errors=True)
-            raise
+    raise UserError("บันทึกไฟล์ไม่ได้ เลือกโฟลเดอร์อื่นหรือตรวจพื้นที่ว่างในดิสก์ แล้วกดลองใหม่", "write") from error
 
 
 class Queue:
@@ -68,6 +77,15 @@ class Queue:
             if isinstance(job, dict) and job.get("id") and self._files_exist(job):
                 self.jobs[job["id"]] = job
         threading.Thread(target=self._work, daemon=True).start()
+
+    def close(self, seconds: float = 8):
+        """ยกเลิกงานที่ค้างและรอให้ลบไฟล์ชั่วคราวเสร็จก่อนปิดโปรแกรม"""
+        with self.lock:
+            for job in self.jobs.values():
+                self.cancel(job["id"])
+        end = time.monotonic() + seconds
+        while self.busy() and time.monotonic() < end:
+            time.sleep(0.1)
 
     @staticmethod
     def _files_exist(job: dict) -> bool:

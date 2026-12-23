@@ -9,3 +9,4 @@ dist/
 tools/
 models/
 *.spec.old
+.pytest_cache/

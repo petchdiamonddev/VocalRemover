@@ -18,14 +18,16 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install dependencies (torch CPU-only)
+      - name: Install dependencies
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
-          pip install torch==2.5.1 torchaudio==2.5.1 --index-url https://download.pytorch.org/whl/cpu
-          pip install -r requirements.txt pyinstaller
+          pip install -r requirements.txt pyinstaller pytest
 
-      - name: Get ffmpeg + ffprobe
+      - name: Test
+        run: python -m pytest -q
+
+      - name: Get ffmpeg (LGPL build)
         shell: pwsh
         run: |
           New-Item -ItemType Directory tools | Out-Null
@@ -38,32 +40,26 @@ jobs:
             Expand-Archive ffmpeg.zip ffmpeg
             $bin = Get-ChildItem ffmpeg -Recurse -Filter ffmpeg.exe | Select-Object -First 1
             Copy-Item $bin.FullName tools\
-            Copy-Item (Join-Path $bin.DirectoryName ffprobe.exe) tools\
           } catch {
             Write-Host "BtbN failed ($_), falling back to chocolatey"
             choco install ffmpeg -y --no-progress
             $bin = Get-ChildItem C:\ProgramData\chocolatey\lib\ffmpeg -Recurse -Filter ffmpeg.exe | Select-Object -First 1
             Copy-Item $bin.FullName tools\
-            Copy-Item (Join-Path $bin.DirectoryName ffprobe.exe) tools\
           }
           Get-ChildItem tools
 
-      - name: Get deno (needed by yt-dlp for YouTube)
-        shell: pwsh
-        run: |
-          Invoke-WebRequest https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip -OutFile deno.zip
-          Expand-Archive deno.zip deno_x
-          Copy-Item deno_x\deno.exe tools\
-          Get-ChildItem tools
-
-      - name: Download htdemucs model
-        shell: pwsh
-        run: |
-          $env:TORCH_HOME = "$PWD\models"
-          python -c "from demucs.pretrained import get_model; get_model('htdemucs')"
+      - name: Prepare deno and model
+        run: python scripts/prepare_bundle.py
 
       - name: Build exe
         run: pyinstaller VocalRemover.spec --noconfirm --clean
+
+      - name: Check the built exe
+        shell: pwsh
+        run: |
+          $p = Start-Process dist\VocalRemover\VocalRemover.exe --self-test -Wait -PassThru
+          Get-Content "$env:LOCALAPPDATA\VocalRemover\app.log"
+          exit $p.ExitCode
 
       - name: Zip
         shell: pwsh

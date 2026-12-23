@@ -1,0 +1,112 @@
+@font-face { font-family: "Bai Jamjuree"; src: url(fonts/BaiJamjuree-Regular.ttf); font-weight: 400; }
+@font-face { font-family: "Bai Jamjuree"; src: url(fonts/BaiJamjuree-SemiBold.ttf); font-weight: 600; }
+@font-face { font-family: "Bai Jamjuree"; src: url(fonts/BaiJamjuree-Bold.ttf); font-weight: 700; }
+
+/* น้ำเงินจอคาราโอเกะ ชมพูคือเสียงร้อง น้ำเงินคือดนตรี ใช้ความหมายเดียวกันทั้งหน้า */
+:root {
+  color-scheme: light dark;
+  --deck: #1f35c7; --deck-low: #172899; --deck-line: #7d8df0; --on-deck: #fff; --on-deck-soft: #d5dbff;
+  --page: #edf0fa; --ink: #141b45; --soft: #535b85; --line: #c5cbe6; --control: #fff;
+  --vocal: #d3265f; --music: #1f35c7; --unsung: #8088ad; --bad: #b3172f;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --deck: #1c2f9f; --deck-low: #142276; --page: #10142e; --ink: #edf0ff; --soft: #aab2dc; --line: #343c6b;
+    --control: #1c2247; --vocal: #ff86ac; --music: #93a4ff; --unsung: #6f78a8; --bad: #ff9aa8;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { height: 100%; }
+body { margin: 0; min-height: 100%; background: var(--page); color: var(--ink);
+  font: 400 1rem/1.6 "Bai Jamjuree", "Leelawadee UI", "Segoe UI", "Malgun Gothic", "Yu Gothic UI", sans-serif; }
+h1, h2, p, ul, fieldset, legend { margin: 0; padding: 0; border: 0; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; min-height: 2.5rem; }
+button:disabled { cursor: default; opacity: .6; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* แผงสั่งงาน */
+.deck { background: var(--deck); color: var(--on-deck); padding: 1.25rem; display: grid; gap: 1.5rem; align-content: start; }
+.deck h1 { font-size: 1.125rem; font-weight: 700; }
+.deck form { display: grid; gap: .75rem; min-width: 0; }
+#add > label { font-size: 1.5rem; font-weight: 700; line-height: 1.35; }
+.link { display: flex; background: #fff; color: #141b45; border-radius: .5rem; }
+.link:focus-within { outline: 3px solid #ff8fb1; outline-offset: 2px; }
+.link input { flex: 1; min-width: 0; height: 3.25rem; padding: 0 .9rem; border: 0; background: none; outline: 0; }
+.link input::placeholder { color: #626a92; }
+.link button { border: 0; background: none; padding: 0 1rem; font-weight: 600; color: #1f35c7; }
+.go { height: 3.25rem; border: 0; border-radius: .5rem; background: #ffb3ca; color: #141b45; font-weight: 700; font-size: 1.125rem; }
+.go:hover { background: #ffc9d9; }
+.file { border: 0; background: none; text-decoration: underline; text-underline-offset: .25em; justify-self: start; padding: 0; }
+.problem { font-weight: 600; color: #ffd0dd; }
+.problem:empty { display: none; }
+#options summary { min-height: 2.5rem; cursor: pointer; font-weight: 600; }
+#settings { gap: 1rem; }
+#settings legend, .save span { color: var(--on-deck-soft); font-size: .9375rem; }
+.pick { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--deck-low); border-radius: .5rem; margin-top: .25rem; }
+.pick label { position: relative; }
+.pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pick span { display: grid; place-items: center; min-height: 2.5rem; border-radius: .5rem; border: 1px solid transparent; }
+.pick input:hover + span { border-color: var(--deck-line); }
+.pick input:checked + span { background: #fff; color: #141b45; font-weight: 600; }
+.pick input:focus-visible + span { outline: 3px solid #ff8fb1; outline-offset: 2px; }
+.save { display: grid; grid-template-columns: 1fr auto; column-gap: 1rem; align-items: center; }
+.save span { grid-column: 1 / -1; }
+.save output { min-width: 0; overflow-wrap: anywhere; line-height: 1.4; }
+.save button { border: 1px solid var(--deck-line); background: none; border-radius: .5rem; padding: 0 .9rem; }
+.save button:hover { background: var(--deck-low); }
+
+/* รายการเพลง */
+main { padding: 1.25rem; min-width: 0; }
+#notice { white-space: pre-line; background: var(--control); border: 2px solid var(--bad); border-radius: .5rem; padding: .75rem 1rem; margin-bottom: 1rem; }
+#empty { max-width: 30rem; padding: 2rem 0; }
+#empty h2 { font-size: 1.5rem; }
+#empty p { color: var(--soft); }
+#tracks { list-style: none; }
+.track { padding: 1.25rem 0 1.5rem; border-bottom: 1px solid var(--line); }
+.track:first-child { padding-top: 0; }
+.track:last-child { border: 0; }
+.track h2 { font-size: 1.25rem; line-height: 1.5; font-weight: 700; overflow-wrap: anywhere; }
+/* span แบบ inline ทำให้สีไล่ทีละบรรทัดเหมือนเนื้อคาราโอเกะ */
+.track.active h2 { font-size: clamp(1.5rem, 1rem + 2.2vw, 2.5rem); }
+.track.active .title { color: transparent; background: linear-gradient(90deg, var(--vocal) var(--sung, 0%), var(--unsung) var(--sung, 0%)); -webkit-background-clip: text; background-clip: text; }
+.status { color: var(--soft); font-variant-numeric: tabular-nums; }
+.track.failed .status { color: var(--bad); font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin-top: .25rem; }
+.actions button { border: 0; background: none; padding: 0; font-weight: 600; color: var(--music); text-underline-offset: .25em; }
+.actions button:hover { text-decoration: underline; }
+.actions [data-do="remove"], .actions [data-do="cancel"] { color: var(--soft); }
+
+.player { display: grid; grid-template-columns: 3.5rem 1fr; gap: .5rem 1rem; align-items: center; margin-top: .75rem; }
+.play { width: 3.5rem; height: 3.5rem; border: 0; border-radius: 50%; background: var(--ink); color: var(--page); display: grid; place-items: center; }
+.play svg { width: 1.5rem; fill: currentColor; }
+.i-pause, .playing .i-play { display: none; }
+.playing .i-pause { display: inline; }
+.wave { position: relative; height: 6rem; min-width: 0; border-radius: .25rem; }
+.wave canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.seek { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.wave:focus-within:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+.time { grid-column: 2; color: var(--soft); font-size: .9375rem; font-variant-numeric: tabular-nums; }
+.faders { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .25rem 2rem; }
+.fader { display: grid; grid-template-columns: 6rem 1fr; align-items: center; gap: .75rem; }
+.fader.vocals { --tone: var(--vocal); }
+.fader.instrumental { --tone: var(--music); }
+.fader input { accent-color: var(--tone); width: 100%; min-width: 0; height: 2.5rem; margin: 0; }
+.mute { border: 1px solid var(--tone); color: var(--tone); background: var(--control); border-radius: .5rem; font-weight: 600; }
+.mute[aria-pressed="true"] { text-decoration: line-through; color: var(--soft); border-color: var(--line); }
+
+#drop { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; background: var(--deck); color: #fff; font-size: 2rem; font-weight: 700; pointer-events: none; }
+
+@media (min-width: 800px) {
+  body { display: grid; grid-template-columns: minmax(19rem, 23rem) minmax(0, 1fr); height: 100%; }
+  .deck, main { height: 100vh; overflow-y: auto; }
+  .deck { padding: 1.75rem; }
+  #options summary { display: none; }
+  main { padding: 1.75rem clamp(1.75rem, 4vw, 4rem); }
+}
+@media (forced-colors: active) {
+  .track.active .title { color: CanvasText; background: none; }
+  .pick input:checked + span { outline: 2px solid Highlight; }
+}
